@@ -11,7 +11,7 @@ builds:
       - arm64
 dockers:
   - image_templates:
-    - "ghcr.io/cybozu-go/{{.ProjectName}}:{{ .Version }}-amd64"
+    - "ghcr.io/hanapedia/{{.ProjectName}}:{{ .Version }}-amd64"
     use: buildx
     dockerfile: Dockerfile
     extra_files:
@@ -22,7 +22,7 @@ dockers:
       - "--label=org.opencontainers.image.revision={{.FullCommit}}"
       - "--label=org.opencontainers.image.version={{.Version}}"
   - image_templates:
-    - "ghcr.io/cybozu-go/{{.ProjectName}}:{{ .Version }}-arm64"
+    - "ghcr.io/hanapedia/{{.ProjectName}}:{{ .Version }}-arm64"
     use: buildx
     goarch: arm64
     dockerfile: Dockerfile
@@ -34,16 +34,16 @@ dockers:
       - "--label=org.opencontainers.image.revision={{.FullCommit}}"
       - "--label=org.opencontainers.image.version={{.Version}}"
 docker_manifests:
-  - name_template: "ghcr.io/cybozu-go/{{.ProjectName}}:{{ .Version }}"
+  - name_template: "ghcr.io/hanapedia/{{.ProjectName}}:{{ .Version }}"
     image_templates:
-      - "ghcr.io/cybozu-go/{{.ProjectName}}:{{ .Version }}-amd64"
-      - "ghcr.io/cybozu-go/{{.ProjectName}}:{{ .Version }}-arm64"
-  - name_template: "ghcr.io/cybozu-go/{{.ProjectName}}:{{ .Major }}.{{ .Minor }}"
+      - "ghcr.io/hanapedia/{{.ProjectName}}:{{ .Version }}-amd64"
+      - "ghcr.io/hanapedia/{{.ProjectName}}:{{ .Version }}-arm64"
+  - name_template: "ghcr.io/hanapedia/{{.ProjectName}}:{{ .Major }}.{{ .Minor }}"
     image_templates:
-      - "ghcr.io/cybozu-go/{{.ProjectName}}:{{ .Version }}-amd64"
-      - "ghcr.io/cybozu-go/{{.ProjectName}}:{{ .Version }}-arm64"
+      - "ghcr.io/hanapedia/{{.ProjectName}}:{{ .Version }}-amd64"
+      - "ghcr.io/hanapedia/{{.ProjectName}}:{{ .Version }}-arm64"
 # Every pushed image and manifest list is signed with cosign, keyless, by the identity of the release
-# workflow (https://github.com/cybozu-go/tenet/.github/workflows/release.yml@refs/heads/main).
+# workflow (https://github.com/hanapedia/tenet/.github/workflows/release.yml@refs/heads/main).
 docker_signs:
   - cmd: cosign
     artifacts: all
@@ -61,4 +61,4 @@ changelog:
 release:
   target_commitish: "{{ .FullCommit }}"
   header: |
-    See [CHANGELOG.md](https://github.com/cybozu-go/tenet/blob/v{{ .Version }}/CHANGELOG.md) for details.
+    See [CHANGELOG.md](https://github.com/hanapedia/tenet/blob/v{{ .Version }}/CHANGELOG.md) for details.

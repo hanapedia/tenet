@@ -20,9 +20,9 @@ defaults:
   run:
     shell: bash # -eo pipefail
 env:
-  IMAGE: ghcr.io/cybozu-go/tenet
-  CHART: ghcr.io/cybozu-go/charts/tenet
-  CERTIFICATE_IDENTITY: https://github.com/cybozu-go/tenet/.github/workflows/release-chart.yml@refs/heads/main
+  IMAGE: ghcr.io/hanapedia/tenet
+  CHART: ghcr.io/hanapedia/charts/tenet
+  CERTIFICATE_IDENTITY: https://github.com/hanapedia/tenet/.github/workflows/release-chart.yml@refs/heads/main
 jobs:
   check:
     runs-on: ubuntu-24.04
