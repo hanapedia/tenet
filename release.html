@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-6f5940a7.js";
+            window.path_to_searchindex_js = "searchindex-33322d3d.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-44b8088a.js"></script>
@@ -202,6 +202,24 @@ It should look like:</p>
 (snip)
 </code></pre>
 <h2 id="bump-version"><a class="header" href="#bump-version">Bump version</a></h2>
+<p>Releases are made by GitHub Actions when a change to <a href="/TAG">TAG</a> (the app version) or to
+<a href="/charts/tenet/Chart.yaml">charts/tenet/Chart.yaml</a> (the Helm chart version) is merged into the <code>main</code> branch.
+The app and the chart can be released alone or together in one pull request.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>To release</th><th>Change</th></tr>
+</thead>
+<tbody>
+<tr><td>the app only</td><td><code>TAG</code></td></tr>
+<tr><td>the chart only</td><td><code>version</code> in <code>Chart.yaml</code></td></tr>
+<tr><td>both</td><td><code>TAG</code> and <code>version</code> in <code>Chart.yaml</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>The chart is always released with the app version in <code>TAG</code> as its <code>appVersion</code>; <code>Chart.yaml</code> has no <code>appVersion</code>.</p>
+<p>The versions come only from these files. Git tags (<code>vX.Y.Z</code>, <code>chart-vX.Y.Z</code>) are created by the release for
+reference and are not used to decide anything, so do not push them by hand.</p>
 <ol>
 <li>
 <p>Determine a new version number. Then set <code>VERSION</code> variable.</p>
@@ -221,6 +239,14 @@ $ git switch -c "bump-$VERSION"
 <p>Edit <code>CHANGELOG.md</code> for the new version (<a href="https://github.com/cybozu-go/etcdpasswd/commit/77d95384ac6c97e7f48281eaf23cb94f68867f79">example_changelog</a>).</p>
 </li>
 <li>
+<p>Write the new version to <code>TAG</code>.</p>
+<pre><code class="language-console">$ echo $VERSION &gt; TAG
+</code></pre>
+</li>
+<li>
+<p>To release the chart too, increment <code>version</code> in <code>charts/tenet/Chart.yaml</code>.</p>
+</li>
+<li>
 <p>Commit the change and push it.</p>
 <pre><code class="language-console">$ git commit -a -m "Bump version to $VERSION"
 $ gh pr create --fill --assignee @me
@@ -229,25 +255,30 @@ $ gh pr create --fill --assignee @me
 <li>
 <p>Merge this branch.</p>
 </li>
-<li>
-<p>Add a git tag to the main HEAD, then push it.</p>
-<pre><code class="language-console"># Set VERSION again.
-$ VERSION=x.y.z
-$ echo $VERSION
-
-$ git checkout main
-$ git pull
-$ git tag -a -m "Release v$VERSION" "v$VERSION"
-
-# Make sure the release tag exists.
-$ git tag -ln | grep $VERSION
-
-$ git push origin "v$VERSION"
-</code></pre>
-</li>
 </ol>
-<p>GitHub actions will build and push artifacts such as container images and
-create a new GitHub release.</p>
+<p>When the change reaches <code>main</code>:</p>
+<ul>
+<li>a change to <code>TAG</code> runs <a href="/.github/workflows/release.yml">release.yml</a>: it builds and pushes the container
+images, signs every pushed image digest with <a href="https://docs.sigstore.dev/cosign/signing/overview/">cosign</a> (keyless), and creates a GitHub release, which
+creates the <code>vX.Y.Z</code> tag on the merge commit;</li>
+<li>a change to <code>Chart.yaml</code> runs <a href="/.github/workflows/release-chart.yml">release-chart.yml</a>: it waits for the
+image of <code>TAG</code> (released by <code>release.yml</code> when both are bumped together), then pushes the chart, signs it
+with cosign, and creates the <code>chart-vX.Y.Z</code> tag.</li>
+</ul>
+<p>Each workflow first checks with <a href="/hack/release-check/main.go">hack/release-check</a> whether its version is
+already published on ghcr.io, and releases only if it is not, so a published image tag or chart version is
+never pushed again; a change to <code>Chart.yaml</code> without a new <code>version</code> releases nothing. If the check cannot
+tell, the workflow fails.</p>
+<p>If the release job fails, “Re-run failed jobs” runs it again with the earlier check, so it pushes the same
+version again. “Re-run all jobs” checks again and skips a version that was already pushed.</p>
+<p>You can check the signature of an image or a chart with:</p>
+<pre><code class="language-console">$ cosign verify ghcr.io/cybozu-go/tenet:$VERSION \
+    --certificate-identity https://github.com/cybozu-go/tenet/.github/workflows/release.yml@refs/heads/main \
+    --certificate-oidc-issuer https://token.actions.githubusercontent.com
+$ cosign verify ghcr.io/cybozu-go/charts/tenet:$CHART_VERSION \
+    --certificate-identity https://github.com/cybozu-go/tenet/.github/workflows/release-chart.yml@refs/heads/main \
+    --certificate-oidc-issuer https://token.actions.githubusercontent.com
+</code></pre>
 
                     </main>
 
