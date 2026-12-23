@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-33322d3d.js";
+            window.path_to_searchindex_js = "searchindex-2bad4e7e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-44b8088a.js"></script>
@@ -389,9 +389,14 @@ with cosign, and creates the <code>chart-vX.Y.Z</code> tag.</li>
 already published on ghcr.io, and releases only if it is not, so a published image tag or chart version is
 never pushed again; a change to <code>Chart.yaml</code> without a new <code>version</code> releases nothing. If the check cannot
 tell, the workflow fails.</p>
-<p>If the release job fails, “Re-run failed jobs” runs it again with the earlier check, so it pushes the same
-version again. “Re-run all jobs” checks again and skips a version that was already pushed.</p>
-<p>You can check the signature of an image or a chart with:</p>
+<p>In both workflows, the job that pushes and signs cannot write to the repository: the GitHub release and the
+<code>chart-vX.Y.Z</code> tag are created by a separate job after it.</p>
+<p>If a job fails, use “Re-run failed jobs”. It runs the failed jobs again with the earlier check: a failed push
+pushes the same version again, and a failed GitHub release or tag is created again for what was already
+pushed. “Re-run all jobs” checks again and skips a version that was already pushed, including its GitHub
+release or tag.</p>
+<p>You can check the signature of an image or a chart with cosign v3 or later, without logging in.
+cosign v2 does not find signatures made by cosign v3, which the release workflow uses:</p>
 <pre><code class="language-console">$ cosign verify ghcr.io/cybozu-go/tenet:$VERSION \
     --certificate-identity https://github.com/cybozu-go/tenet/.github/workflows/release.yml@refs/heads/main \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com
